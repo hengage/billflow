@@ -22,13 +22,13 @@ A bill payment, wallet & subscription API built with Django REST Framework.
 
 ### Payment Flows
 
-| Flow | Description |
-|------|-------------|
-| **Wallet Top-up** | Add funds via Paystack/Stripe → Credit wallet instantly |
-| **Wallet Subscription** | Deduct from wallet → Immediate subscription activation |
-| **Direct Subscription** | Paystack/Stripe → Webhook activates subscription on success |
-| **Renewal** | Extend existing subscription (7-day eligibility gate) |
-| **Plan Switch** | Cancel current → Create new with immediate or deferred activation |
+| Flow                    | Description                                                       |
+| ----------------------- | ----------------------------------------------------------------- |
+| **Wallet Top-up**       | Add funds via Paystack/Stripe → Credit wallet instantly           |
+| **Wallet Subscription** | Deduct from wallet → Immediate subscription activation            |
+| **Direct Subscription** | Paystack/Stripe → Webhook activates subscription on success       |
+| **Renewal**             | Extend existing subscription (7-day eligibility gate)             |
+| **Plan Switch**         | Cancel current → Create new with immediate or deferred activation |
 
 ### Infrastructure
 
@@ -45,16 +45,14 @@ billflow/
 ├── apps/
 │   ├── authentication/    # JWT auth, Google OAuth, password reset
 │   ├── users/            # Custom User model, UserManager, permissions
-│   ├── wallet/          # Wallet balance, top-up, deductions
+│   ├── wallets/         # Wallet balance, top-up, deductions
 │   ├── subscriptions/    # Plans, Subscriptions, renewal, plan switching
 │   ├── payments/         # Paystack/Stripe services, webhooks, history
 │   ├── notifications/    # Outbox, email/push delivery, Celery tasks
-│   ├── rates/           # Exchange rates with Redis caching
-│   ├── websockets/      # JWT WebSocket auth, real-time consumers
 │   └── infra/           # Outbox drainer, Celery helpers, shared utils
 ├── api_response/         # Standardized API response helpers
 ├── utils/               # Cross-cutting utilities (messages, currency, etc.)
-└── config/              # Django settings, URLs, WSGI/ASGI
+└── billflow/            # Django settings, URLs, WSGI/ASGI
 ```
 
 ### Creating New Apps
@@ -66,6 +64,7 @@ make create-app NAME=<app_name>
 ```
 
 This scaffolds:
+
 ```
 apps/<app_name>/
 ├── __init__.py
@@ -80,7 +79,8 @@ apps/<app_name>/
     └── __init__.py
 ```
 
-Then register in `config/settings.py`:
+Then register in `billflow/settings.py`:
+
 ```python
 INSTALLED_APPS = [
     ...
@@ -182,6 +182,7 @@ ACTIVE → CANCELLED (user action)
 ```
 
 Scheduled tasks:
+
 - `dispatch_subscription_expiries` — Fan out expired subscriptions
 - `process_single_expiry` — Handle expiry side-effects
 - `attempt_auto_renewal` — Retry failed renewals
@@ -201,21 +202,36 @@ python manage.py test
 ### Celery Tasks
 
 List all tasks:
+
 ```bash
-celery -A config inspect registered
+celery -A billflow inspect registered
 ```
 
 ### Environment Variables
 
-| Variable | Description |
-|----------|-------------|
-| `SECRET_KEY` | Django secret key |
-| `DATABASE_URL` | PostgreSQL connection string |
-| `REDIS_URL` | Redis connection string |
-| `PAYSTACK_SECRET_KEY` | Paystack API key |
-| `STRIPE_SECRET_KEY` | Stripe API key |
+| Variable                | Description                   |
+| ----------------------- | ----------------------------- |
+| `SECRET_KEY`            | Django secret key             |
+| `DATABASE_URL`          | PostgreSQL connection string  |
+| `REDIS_URL`             | Redis connection string       |
+| `PAYSTACK_SECRET_KEY`   | Paystack API key              |
+| `STRIPE_SECRET_KEY`     | Stripe API key                |
 | `STRIPE_WEBHOOK_SECRET` | Stripe webhook signing secret |
-| `CELERY_BROKER_URL` | Redis URL for Celery |
+| `CELERY_BROKER_URL`     | Redis URL for Celery          |
+
+## Engineering References
+
+While building BillFlow, I read and referenced the following engineering articles and documentation. They informed the project's approach to idempotent payment processing, transactional outboxes, safe retries, and database concurrency.
+
+- Brandur Leach, [Implementing Stripe-like Idempotency Keys in Postgres](https://brandur.org/idempotency-keys)
+- Brandur Leach, [Transactionally Staged Job Drains in Postgres](https://brandur.org/job-drain)
+- Chris Richardson, [Pattern: Transactional Outbox](https://microservices.io/patterns/data/transactional-outbox.html)
+- Stripe, [Designing Robust and Predictable APIs with Idempotency](https://stripe.com/blog/idempotency)
+- AWS Architecture Blog, [Exponential Backoff and Jitter](https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/)
+- Django, [Database Transactions](https://docs.djangoproject.com/en/5.2/topics/db/transactions/) and [`select_for_update()`](https://docs.djangoproject.com/en/5.2/ref/models/querysets/#select-for-update)
+- Celery, [Tasks: Retrying and Acknowledgement](https://docs.celeryq.dev/en/stable/userguide/tasks.html)
+
+See [ARCHITECTURE.md](./ARCHITECTURE.md) for how these ideas are applied in the system design.
 
 ## License
 
