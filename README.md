@@ -109,45 +109,23 @@ make up
 make migrate
 
 # Create superuser
-make superuser
+make createsuperuser
 ```
 
 See `Makefile` for all available commands (`make build`, `make down`, `make logs`, `make test`, etc.).
 
 ## API Overview
 
-### Authentication
+The route definitions are the source of truth for available endpoints:
 
-- `POST /api/auth/register/` — User registration
-- `POST /api/auth/login/` — JWT login
-- `POST /api/auth/google/` — Google OAuth
-- `POST /api/auth/token/refresh/` — Refresh JWT
+- [Root API routes](./billflow/urls.py)
+- [Authentication routes](./apps/authentication/urls.py)
+- [Subscription routes](./apps/subscriptions/urls.py)
+- [Wallet routes](./apps/wallets/urls.py)
+- [Payment and webhook routes](./apps/payments/urls.py)
+- [Notification routes](./apps/notifications/urls.py)
 
-### Subscriptions
-
-- `GET /api/subscriptions/plans/` — List active plans
-- `POST /api/subscriptions/subscribe/` — New subscription (wallet or direct)
-- `POST /api/subscriptions/renew/` — Renew existing subscription
-- `POST /api/subscriptions/switch-plan/` — Switch to different plan
-- `GET /api/subscriptions/me/` — Current user's subscription
-- `POST /api/subscriptions/cancel/` — Cancel subscription
-
-### Wallet
-
-- `GET /api/wallet/balance/` — Current balance
-- `POST /api/wallet/topup/` — Initiate top-up
-- `GET /api/wallet/transactions/` — Transaction history
-
-### Payments
-
-- `POST /api/payments/initiate/` — Initiate direct payment
-- `GET /api/payments/history/` — Payment history
-- `POST /api/payments/paystack/verify/{reference}/` — Verify Paystack transaction
-
-### Webhooks
-
-- `POST /api/payments/paystack/webhook/` — Paystack webhooks
-- `POST /api/payments/stripe/webhook/` — Stripe webhooks
+When the application is running, use `/api/docs/` for the interactive Swagger UI, `/api/redoc/` for ReDoc, or `/api/schema/` for the OpenAPI schema.
 
 ## Architecture Highlights
 
@@ -209,15 +187,7 @@ celery -A billflow inspect registered
 
 ### Environment Variables
 
-| Variable                | Description                   |
-| ----------------------- | ----------------------------- |
-| `SECRET_KEY`            | Django secret key             |
-| `DATABASE_URL`          | PostgreSQL connection string  |
-| `REDIS_URL`             | Redis connection string       |
-| `PAYSTACK_SECRET_KEY`   | Paystack API key              |
-| `STRIPE_SECRET_KEY`     | Stripe API key                |
-| `STRIPE_WEBHOOK_SECRET` | Stripe webhook signing secret |
-| `CELERY_BROKER_URL`     | Redis URL for Celery          |
+See [`.env.example`](./.env.example) for the complete and current list of environment variables required to configure BillFlow.
 
 ## Engineering References
 
